@@ -7,6 +7,38 @@ const clientSchema = new mongoose.Schema(
     name: String,
     email: String,
     avatarUrl: String,
+    companyName: {
+      type: String,
+      default: "",
+    },
+    companySize: {
+      type: String,
+      default: "",
+    },
+    industry: {
+      type: String,
+      default: "",
+    },
+    bio: {
+      type: String,
+      default: "",
+    },
+    companyWebsite: {
+      type: String,
+      default: "",
+    },
+    contactPhone: {
+      type: String,
+      default: "",
+    },
+    location: {
+      type: String,
+      default: "",
+    },
+    preferredCommunication: {
+      type: String,
+      default: "",
+    },
     role: {
       type: String,
       enum: ["client"],

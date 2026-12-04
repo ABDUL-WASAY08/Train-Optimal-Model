@@ -12,6 +12,7 @@ const accountRoute=require("./src/route/AccountRoute")
 require("./src/middleware/passportMiddleware");
 const portfolioRoute= require("./src/route/portfolioRoute");
 const imageRoute= require("./src/route/ImageRoute");
+const projectRoute = require("./src/route/ProjectRoute");
 const app = express();
 app.use(
   cors({
@@ -36,6 +37,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/account",accountRoute );
 app.use("/api/user",portfolioRoute);
 app.use("/api/user",imageRoute);
+app.use("/api/projects", projectRoute);
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);

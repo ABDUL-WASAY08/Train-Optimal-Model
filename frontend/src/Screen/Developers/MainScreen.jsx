@@ -7,11 +7,33 @@ import { useAuthStore } from '../../zustand/useAuthStore';
 import Dashboard from './dashboard';
 import SetupProfileModal from './SetupProfileModal';
 import Repositories from './Repositories';
+import Marketplace from './marketplace';
+import MarketplaceProject from './marketplaceProject';
 import { useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 function MainScreen() {
-  const [activeItem, setActiveItem] = useState('PORTFOLIO');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { projectId } = useParams();
+  const [activeItem, setActiveItem] = useState(
+    location.state?.activeItem || 'PORTFOLIO'
+  );
   const { user, loading: authLoading } = useAuthStore();
+
+  const handleSelect = (label) => {
+    setActiveItem(label);
+    if (projectId) {
+      navigate('/dashboard', { state: { activeItem: label } });
+    }
+  };
+
+  const handleSelectTab = (tab) => {
+    setActiveItem(tab);
+    if (projectId) {
+      navigate('/dashboard', { state: { activeItem: tab } });
+    }
+  };
 
   const renderContent = () => {
     if (authLoading || !user) {
@@ -28,6 +50,10 @@ function MainScreen() {
 
     // Standardizing case handling for active menu items
     const selectedKey = activeItem.toUpperCase();
+
+    if (projectId) {
+      return <MarketplaceProject key={projectId} />;
+    }
 
     switch (selectedKey) {
       case 'DASHBOARD':
@@ -102,17 +128,7 @@ function MainScreen() {
         );
 
       case 'MARKETPLACE':
-        return (
-          <div className="mx-auto max-w-5xl space-y-4">
-            <div>
-              <h1 className="text-2xl font-black text-slate-900">Client Marketplace</h1>
-              <p className="text-xs text-slate-500">Browse client job listings, projects, and proposals.</p>
-            </div>
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs font-semibold text-slate-500 shadow-2xs">
-              Marketplace job board is coming soon.
-            </div>
-          </div>
-        );
+        return <Marketplace />;
 
       case 'MY BIDS':
         return (
@@ -161,11 +177,11 @@ function MainScreen() {
       {user?.SetRepo === true && (
         <>
           <Sidebar
-            activeItem={activeItem}
-            onSelect={(selectedLabel) => setActiveItem(selectedLabel)}
+            activeItem={projectId ? 'MARKETPLACE' : activeItem}
+            onSelect={handleSelect}
           />
           <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-            <Navbar onSelectTab={(tab) => setActiveItem(tab)} />
+            <Navbar onSelectTab={handleSelectTab} />
             <main className="flex-1 overflow-y-auto min-w-0 p-4 sm:p-6 lg:p-8">
               {renderContent()}
             </main>

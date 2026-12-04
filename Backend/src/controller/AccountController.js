@@ -4,12 +4,19 @@ const updateAccountDetails = async (req, res) => {
     if (!req.user) {
       return res.status(401).json({ success: false, message: "Unauthorized, please login first" });
     }
-    const { username, name, email, bio, skills, githubUrl, linkedinUrl, twitterUrl, websiteUrl, education, workExperience, dob, SetRepo, Filteredrepositories } = req.body;
+    const { username, name, email, bio, skills, githubUrl, linkedinUrl, twitterUrl, websiteUrl, education, workExperience, dob, SetRepo, Filteredrepositories, companyName, companySize, industry, companyWebsite, contactPhone, location, preferredCommunication } = req.body;
     const updateData = {};
     if (username !== undefined) updateData.username = username;
     if (name !== undefined) updateData.name = name;
     if (email !== undefined) updateData.email = email;
     if (bio !== undefined) updateData.bio = bio;
+    if (companyName !== undefined) updateData.companyName = companyName;
+    if (companySize !== undefined) updateData.companySize = companySize;
+    if (industry !== undefined) updateData.industry = industry;
+    if (companyWebsite !== undefined) updateData.companyWebsite = companyWebsite;
+    if (contactPhone !== undefined) updateData.contactPhone = contactPhone;
+    if (location !== undefined) updateData.location = location;
+    if (preferredCommunication !== undefined) updateData.preferredCommunication = preferredCommunication;
     if (skills !== undefined) updateData.skills = skills;
     if (githubUrl !== undefined) updateData.githubUrl = githubUrl;
     if (linkedinUrl !== undefined) updateData.linkedinUrl = linkedinUrl;

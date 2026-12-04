@@ -16,7 +16,7 @@ import Features from './Screen/Basic/features'
 import About from './Screen/Basic/About'
 import Architecture from './Screen/Basic/Architecture'
 import PreviewPortfolio from './Screen/Developers/previewPortfolio'
-import ClientDashboard from './Screen/Clients/clientDashboard'
+import Clinet_Main from './Screen/Clients/Clinet_Main'
 import AdminDashboard from './Screen/Admin/adminDashboard'
 const PUBLIC_ROUTE_PREFIXES = [
   '/',
@@ -48,7 +48,11 @@ function AppRoutes() {
       developer: '/dashboard',
     };
     const target = roleRoutes[role];
-    if (target && location.pathname !== target) {
+    const withinRoleArea =
+      target &&
+      (location.pathname === target ||
+        location.pathname.startsWith(`${target}/`));
+    if (target && !withinRoleArea) {
       navigate(target, { replace: true });
     }
   }, [loading, user, navigate, onPublicRoute, location.pathname]);
@@ -87,8 +91,12 @@ function AppRoutes() {
         <Route element={<ProtectedMiddleware />}>
           <Route path="/user/previewportfolio" element={<PreviewPortfolio />} />
           <Route path="/account" element={<Accounts />} />
-          <Route path="/dashboard" element={<MainScreen />} />
-          <Route path="/client-dashboard" element={<ClientDashboard />} />
+          <Route path="/dashboard" element={<MainScreen key="developer-dashboard" />} />
+          <Route
+            path="/dashboard/marketplace/:projectId"
+            element={<MainScreen key="developer-marketplace-project" />}
+          />
+          <Route path="/client-dashboard" element={<Clinet_Main />} />
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
         </Route>
 

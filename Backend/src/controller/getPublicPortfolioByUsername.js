@@ -36,6 +36,28 @@ const GetPublicPortfolio = async (req, res) => {
         });
     }
 };
+const GetAllDevelopers = async (req, res) => {
+  try {
+    const developers = await Developer.find(
+      {},
+      "name email username bio skills avatarUrl githubUrl portfolioUrl"
+    )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json({
+      success: true,
+      message: "Developers fetched successfully",
+      data: developers,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch developers",
+      error: error.message,
+    });
+  }
+};
 const GetportfolioUrl = async (req, res) => {
   try {
     if (!req.user) {
@@ -67,4 +89,4 @@ const GetportfolioUrl = async (req, res) => {
       });
   }
 };
-module.exports = {GetPublicPortfolio,GetportfolioUrl};
+module.exports = {GetPublicPortfolio,GetAllDevelopers,GetportfolioUrl};
