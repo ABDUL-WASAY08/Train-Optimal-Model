@@ -31,6 +31,8 @@ const FILTERS = [
   { key: "all", label: "All" },
   { key: "client", label: "Clients" },
   { key: "developer", label: "Developers" },
+  { key: "pending", label: "Pending" },
+  { key: "approved", label: "Approved" },
 ];
 
 const formatDate = (value) => {
@@ -47,6 +49,9 @@ const formatDate = (value) => {
 };
 
 const getRole = (user) => String(user?.role || "").toLowerCase();
+
+const getStatus = (user) =>
+  String(user?.status || "approved").toLowerCase();
 
 function UserSkeleton() {
   return (
@@ -87,6 +92,8 @@ function AllUser() {
       all: users.length,
       client: users.filter((user) => getRole(user) === "client").length,
       developer: users.filter((user) => getRole(user) === "developer").length,
+      pending: users.filter((user) => getStatus(user) === "pending").length,
+      approved: users.filter((user) => getStatus(user) === "approved").length,
     }),
     [users],
   );
@@ -95,9 +102,12 @@ function AllUser() {
     const query = search.trim().toLowerCase();
 
     return users.filter((user) => {
-      const matchesRole = filter === "all" || getRole(user) === filter;
+      const matchesFilter =
+        filter === "all" ||
+        getRole(user) === filter ||
+        getStatus(user) === filter;
 
-      if (!matchesRole) return false;
+      if (!matchesFilter) return false;
       if (!query) return true;
 
       return [user.name, user.username, user.email, user.companyName]
@@ -206,7 +216,7 @@ function AllUser() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
             <Filter size={13} />
-            Filter
+            Filter by role or status
           </span>
 
           {FILTERS.map((item) => {
