@@ -26,7 +26,7 @@ const GetAllUsers = async (req, res) => {
       Client.find({}, LIST_PROJECTION).sort({ createdAt: -1 }).lean(),
     ]);
 
-    const combined = [
+    const users = [
       ...developers.map((user) => ({
         ...user,
         role: user.role || "developer",
@@ -35,30 +35,7 @@ const GetAllUsers = async (req, res) => {
         ...user,
         role: user.role || "client",
       })),
-    ];
-
-    // Dedupe by email (a user can exist in both collections) and keep the
-    // richest record so no profile data is lost.
-    const score = (user) =>
-      (Array.isArray(user.skills) ? user.skills.length : 0) +
-      Object.values(user).filter(
-        (value) => value !== null && value !== "" && value !== undefined
-      ).length;
-
-    const byKey = new Map();
-    for (const user of combined) {
-      const key = String(user.email || user._id)
-        .toLowerCase()
-        .trim();
-      const existing = byKey.get(key);
-      if (!existing || score(user) > score(existing)) {
-        byKey.set(key, user);
-      }
-    }
-
-    const users = [...byKey.values()].sort(
-      (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-    );
+    ].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
     res.status(200).json({
       success: true,

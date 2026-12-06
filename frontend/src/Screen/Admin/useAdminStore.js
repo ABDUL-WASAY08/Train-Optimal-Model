@@ -21,6 +21,15 @@ export const useAdminStore = create((set) => ({
   },
   clearUsersError: () => set({ usersError: null }),
 
+  approvedUserIds: [],
+  approveUser: (id) =>
+    set((state) =>
+      state.approvedUserIds.includes(id)
+        ? { approvedUserIds: state.approvedUserIds }
+        : { approvedUserIds: [...state.approvedUserIds, id] },
+    ),
+  resetApprovals: () => set({ approvedUserIds: [] }),
+
   selectedUser: null,
   selectedUserLoading: false,
   selectedUserError: null,

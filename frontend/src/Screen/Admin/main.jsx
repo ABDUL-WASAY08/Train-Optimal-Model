@@ -12,7 +12,7 @@ import DummyBadge from "../../Components/DummyBadge";
 import AdminSidebar from "./AdminSidebar";
 import AdminNavbar from "./AdminNavbar";
 import AdminDashboard from "./adminDashboard";
-import AllUsers from "./All_users";
+import AllUser from "./AllUser";
 
 const PLACEHOLDER_META = {
   USERS: {
@@ -90,10 +90,10 @@ function Main() {
   const renderContent = () => {
     switch (String(activeItem || "").toUpperCase()) {
       case "DASHBOARD":
-        return <AdminDashboard />;
+        return <AdminDashboard onNavigate={setActiveItem} />;
 
       case "USERS":
-        return <AllUsers />;
+        return <AllUser />;
 
       case "PROJECTS":
       case "PAYMENTS":
@@ -106,7 +106,7 @@ function Main() {
       }
 
       default:
-        return <AdminDashboard />;
+        return <AdminDashboard onNavigate={setActiveItem} />;
     }
   };
 

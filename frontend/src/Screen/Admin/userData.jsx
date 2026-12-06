@@ -1,24 +1,23 @@
 import {
-  Activity,
   ArrowLeft,
   BadgeCheck,
   Briefcase,
   Building2,
   Calendar,
+  Clock,
   Code2,
   ExternalLink,
   FileText,
-  GitFork,
   Globe,
   GraduationCap,
+  Hash,
   Layers,
-  Link2,
   Loader2,
   Mail,
   MapPin,
+  MessageSquare,
   Phone,
   RefreshCw,
-  Star,
   UserRound,
 } from "lucide-react";
 import { useAdminStore } from "./useAdminStore";
@@ -42,10 +41,76 @@ const normalizeUrl = (url) => {
 const displayValue = (value) => {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
-  return value;
+  if (Array.isArray(value)) {
+    if (!value.length) return "—";
+    return value
+      .map((item) =>
+        typeof item === "object" && item !== null
+          ? JSON.stringify(item)
+          : String(item),
+      )
+      .join(", ");
+  }
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
 };
 
-function InfoItem({ icon: Icon, label, value, href }) {
+const prettifyKey = (key) =>
+  String(key)
+    .replace(/([A-Z])/g, " $1")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase())
+    .trim();
+
+const isEmptyValue = (value) =>
+  value === null ||
+  value === undefined ||
+  value === "" ||
+  (Array.isArray(value) && value.length === 0);
+
+const formatSkill = (skill) => {
+  if (skill === null || skill === undefined) return "";
+  if (typeof skill === "string") return skill;
+  if (typeof skill === "object") {
+    return skill.name || skill.skill || skill.title || JSON.stringify(skill);
+  }
+  return String(skill);
+};
+
+const formatLanguage = (lang) => {
+  if (lang === null || lang === undefined) return "";
+  if (typeof lang === "string") return lang;
+  if (typeof lang !== "object") return String(lang);
+
+  const name = lang.language || lang.name || lang.lang || lang.title || "Unknown";
+  const percentage = lang.percentage ?? lang.percent;
+  const count = lang.count;
+
+  if (
+    percentage !== undefined &&
+    percentage !== null &&
+    !Number.isNaN(Number(percentage))
+  ) {
+    return `${name} (${Math.round(Number(percentage))}%)`;
+  }
+  if (count !== undefined && count !== null) {
+    return `${name} (${count})`;
+  }
+  return name;
+};
+
+function MissingValue() {
+  return (
+    <span className="text-[10px] font-semibold italic text-orange-500">
+      User not mentioned
+    </span>
+  );
+}
+
+function InfoItem({ icon: Icon, label, value, href, format }) {
+  const empty = isEmptyValue(value);
+  const shown = format ? format(value) : displayValue(value);
+
   return (
     <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 bg-slate-50/60 p-3 transition-colors hover:bg-white">
       <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-500">
@@ -55,19 +120,23 @@ function InfoItem({ icon: Icon, label, value, href }) {
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
           {label}
         </p>
-        {href ? (
+        {empty ? (
+          <div className="mt-0.5">
+            <MissingValue />
+          </div>
+        ) : href ? (
           <a
             href={href}
             target="_blank"
             rel="noreferrer"
             className="mt-0.5 inline-flex items-center gap-1 break-all text-xs font-semibold text-indigo-600 hover:underline"
           >
-            {value}
+            {shown}
             <ExternalLink size={11} className="shrink-0" />
           </a>
         ) : (
           <p className="mt-0.5 break-words text-xs font-semibold text-slate-700">
-            {displayValue(value)}
+            {shown}
           </p>
         )}
       </div>
@@ -102,29 +171,58 @@ function Chip({ children }) {
   );
 }
 
-function Empty({ text }) {
+function Chips({ items, format }) {
+  const values = (Array.isArray(items) ? items : [])
+    .map((item) => format(item))
+    .filter(Boolean);
+
+  if (!values.length) return <MissingValue />;
+
   return (
-    <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50/50 px-4 py-6 text-center text-xs text-slate-400">
-      {text}
+    <div className="flex flex-wrap gap-1.5">
+      {values.map((value, index) => (
+        <Chip key={`${value}-${index}`}>{value}</Chip>
+      ))}
+    </div>
+  );
+}
+
+function Empty() {
+  return (
+    <p className="rounded-lg border border-dashed border-orange-200 bg-orange-50/40 px-4 py-6 text-center">
+      <MissingValue />
     </p>
   );
 }
 
-function LinkRow({ label, url }) {
-  if (!url) return null;
+function EntryFields({ entry, skip = [] }) {
+  if (!entry || typeof entry !== "object") {
+    return (
+      <p className="text-xs font-semibold text-slate-700">
+        {displayValue(entry)}
+      </p>
+    );
+  }
+
+  const keys = Object.keys(entry).filter(
+    (key) => !key.startsWith("_") && !skip.includes(key),
+  );
+
+  if (!keys.length) return null;
+
   return (
-    <a
-      href={normalizeUrl(url)}
-      target="_blank"
-      rel="noreferrer"
-      className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-3 py-2.5 text-xs font-semibold text-slate-700 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-white hover:text-indigo-600"
-    >
-      <span className="flex items-center gap-2">
-        <Link2 size={13} className="text-indigo-500" />
-        {label}
-      </span>
-      <ExternalLink size={12} className="text-slate-400" />
-    </a>
+    <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+      {keys.map((key) => (
+        <div key={key} className="flex items-start gap-2 text-[11px]">
+          <span className="shrink-0 font-bold capitalize text-slate-400">
+            {prettifyKey(key)}:
+          </span>
+          <span className="min-w-0 break-words font-semibold text-slate-600">
+            {displayValue(entry[key])}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -149,7 +247,10 @@ function UserData({ userId, onBack }) {
     fetchUserById,
   } = useAdminStore();
 
-  const isDeveloper = user?.role === "developer";
+  const isDeveloper =
+    String(user?.role || "").toLowerCase() === "developer";
+  const isClient = !isDeveloper;
+
   const education = Array.isArray(user?.education) ? user.education : [];
   const experience = Array.isArray(user?.workExperience)
     ? user.workExperience
@@ -158,19 +259,16 @@ function UserData({ userId, onBack }) {
   const topLanguages = Array.isArray(user?.topLanguages)
     ? user.topLanguages
     : [];
-  const repositories =
-    (Array.isArray(user?.Filteredrepositories) &&
-      user.Filteredrepositories.length &&
-      user.Filteredrepositories) ||
-    (Array.isArray(user?.repositories) ? user.repositories : []);
 
-  const roleLabel = isDeveloper ? "Developer" : "Client";
+  const heroTags = (skills.length ? skills : topLanguages)
+    .map(skills.length ? formatSkill : formatLanguage)
+    .filter(Boolean);
 
   if (selectedUserLoading || (!selectedUserError && !user)) {
     return (
-      <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
         <BackButton onBack={onBack} />
-        <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white shadow-sm">
           <Loader2 size={30} className="animate-spin text-indigo-600" />
           <p className="text-sm font-semibold text-slate-500">
             Loading user data...
@@ -182,7 +280,7 @@ function UserData({ userId, onBack }) {
 
   if (selectedUserError) {
     return (
-      <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
         <BackButton onBack={onBack} />
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center">
           <p className="text-sm font-bold text-rose-700">{selectedUserError}</p>
@@ -199,16 +297,18 @@ function UserData({ userId, onBack }) {
     );
   }
 
+  const roleLabel = isDeveloper ? "Developer" : "Client";
+
   return (
-    <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
+    <div className="mx-5  animate-fade-in space-y-5 p-4 sm:p-6 lg:p-8">
       <BackButton onBack={onBack} />
 
       {/* Profile hero */}
-      <section className="animate-fade-in overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="h-24 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-500" />
-        <div className="flex flex-col gap-4 px-6 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="h-28" />
+        <div className="flex flex-col gap-4 px-6 pb-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-end">
-            <div className="-mt-12 flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-indigo-50 text-indigo-600 shadow-md">
+            <div className="-mt-14 flex h-28 w-28 items-center justify-center overflow-hidden rounded-2xl  text-indigo-600 shadow-md">
               {user?.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -216,7 +316,7 @@ function UserData({ userId, onBack }) {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <UserRound size={38} />
+                <UserRound size={42} />
               )}
             </div>
 
@@ -253,252 +353,209 @@ function UserData({ userId, onBack }) {
             </span>
           </div>
         </div>
+
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-100 px-6 py-3">
+          {heroTags.length ? (
+            heroTags
+              .slice(0, 8)
+              .map((tag, index) => (
+                <Chip key={`${tag}-${index}`}>{tag}</Chip>
+              ))
+          ) : (
+            <MissingValue />
+          )}
+        </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Basic details */}
-        <Section icon={BadgeCheck} title="Basic details">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <InfoItem icon={UserRound} label="Full name" value={user?.name} />
-            <InfoItem icon={BadgeCheck} label="Username" value={user?.username} />
-            <InfoItem icon={Mail} label="Email" value={user?.email} />
-            <InfoItem icon={Calendar} label="Date of birth" value={formatDate(user?.dob)} />
-            <InfoItem icon={Calendar} label="Joined on" value={formatDate(user?.createdAt)} />
-            <InfoItem icon={Calendar} label="Last updated" value={formatDate(user?.updatedAt)} />
-          </div>
-          {user?.bio && (
-            <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50/60 p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Bio
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                {user.bio}
-              </p>
-            </div>
-          )}
-        </Section>
+      {/* Basic details */}
+      <Section icon={BadgeCheck} title="Basic details">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <InfoItem icon={Hash} label="User ID" value={user?._id} />
+          <InfoItem icon={UserRound} label="Name" value={user?.name} />
+          <InfoItem icon={UserRound} label="Username" value={user?.username} />
+          <InfoItem icon={Mail} label="Email" value={user?.email} />
+          <InfoItem
+            icon={Calendar}
+            label="Joined"
+            value={user?.createdAt ? formatDate(user.createdAt) : null}
+          />
+          <InfoItem
+            icon={Clock}
+            label="Last updated"
+            value={user?.updatedAt ? formatDate(user.updatedAt) : null}
+          />
+          <InfoItem icon={MapPin} label="Location" value={user?.location} />
+        </div>
+      </Section>
 
-        {/* Client company / developer links */}
-        {isDeveloper ? (
-          <Section icon={Globe} title="Links & portfolio">
-            <div className="grid gap-2">
-              <LinkRow label="GitHub" url={user?.githubUrl} />
-              <LinkRow label="LinkedIn" url={user?.linkedinUrl} />
-              <LinkRow label="Twitter / X" url={user?.twitterUrl} />
-              <LinkRow label="Personal website" url={user?.websiteUrl} />
-              <LinkRow label="Portfolio" url={user?.portfolioUrl} />
-              <LinkRow label={user?.cvName ? `CV (${user.cvName})` : "CV"} url={user?.cvUrl} />
-              {!user?.githubUrl &&
-                !user?.linkedinUrl &&
-                !user?.twitterUrl &&
-                !user?.websiteUrl &&
-                !user?.portfolioUrl &&
-                !user?.cvUrl && <Empty text="No links added" />}
-            </div>
-          </Section>
+      {/* Bio */}
+      <Section icon={FileText} title="Bio">
+        {user?.bio ? (
+          <p className="whitespace-pre-line text-xs font-medium leading-relaxed text-slate-600">
+            {user.bio}
+          </p>
         ) : (
-          <Section icon={Building2} title="Company details">
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <InfoItem icon={Building2} label="Company" value={user?.companyName} />
-              <InfoItem icon={Layers} label="Company size" value={user?.companySize} />
-              <InfoItem icon={Briefcase} label="Industry" value={user?.industry} />
-              <InfoItem
-                icon={Globe}
-                label="Website"
-                value={user?.companyWebsite || "—"}
-                href={normalizeUrl(user?.companyWebsite)}
-              />
-              <InfoItem icon={Phone} label="Contact phone" value={user?.contactPhone} />
-              <InfoItem icon={MapPin} label="Location" value={user?.location} />
-              <InfoItem
-                icon={Mail}
-                label="Preferred communication"
-                value={user?.preferredCommunication}
-              />
-            </div>
-          </Section>
+          <Empty />
         )}
-      </div>
+      </Section>
 
-      {isDeveloper && (
-        <>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            {/* Skills */}
-            <Section icon={Code2} title="Skills" count={skills.length}>
-              {skills.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {skills.map((skill, index) => (
-                    <Chip key={`${skill}-${index}`}>{skill}</Chip>
-                  ))}
-                </div>
-              ) : (
-                <Empty text="No skills added" />
-              )}
-            </Section>
-
-            {/* Languages */}
-            <Section icon={Layers} title="Top languages" count={topLanguages.length}>
-              {topLanguages.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {topLanguages.map((language, index) => (
-                    <Chip key={`${language}-${index}`}>{language}</Chip>
-                  ))}
-                </div>
-              ) : (
-                <Empty text="No languages tracked" />
-              )}
-            </Section>
+      {/* Skills & languages */}
+      <Section icon={Code2} title="Skills & languages">
+        <div className="space-y-4">
+          <div>
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Skills
+            </p>
+            <Chips items={skills} format={formatSkill} />
           </div>
+          <div>
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Top languages
+            </p>
+            <Chips items={topLanguages} format={formatLanguage} />
+          </div>
+        </div>
+      </Section>
 
-          {/* Account & activity */}
-          <Section icon={Activity} title="Account & activity">
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-              <InfoItem
-                icon={BadgeCheck}
-                label="Profile setup"
-                value={user?.SetRepo ? "Completed" : "Not set up"}
-              />
-              <InfoItem
-                icon={Activity}
-                label="Portfolio views"
-                value={Number(user?.countPortfolio || 0)}
-              />
-              <InfoItem
-                icon={GitFork}
-                label="Repositories"
-                value={repositories.length}
-              />
-              <InfoItem
-                icon={FileText}
-                label="CV file"
-                value={user?.cvName || (user?.cvUrl ? "Uploaded" : "Not uploaded")}
-              />
-            </div>
-          </Section>
+      {/* CV & GitHub */}
+      <Section icon={FileText} title="CV & GitHub">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <InfoItem icon={FileText} label="CV name" value={user?.cvName} />
+          <InfoItem
+            icon={FileText}
+            label="CV URL"
+            value={user?.cvUrl}
+            href={user?.cvUrl ? normalizeUrl(user.cvUrl) : ""}
+          />
+          <InfoItem
+            icon={Code2}
+            label="Repository connected"
+            value={user?.SetRepo}
+          />
+        </div>
+      </Section>
 
-          {/* Experience */}
-          <Section icon={Briefcase} title="Work experience" count={experience.length}>
-            {experience.length ? (
-              <div className="space-y-3">
-                {experience.map((item, index) => (
-                  <div
-                    key={item?._id || index}
-                    className="rounded-lg border border-slate-100 bg-slate-50/60 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-white"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-slate-800">
-                          {item?.role || "Role not specified"}
-                        </h3>
-                        <p className="mt-0.5 text-xs text-slate-500">
-                          {item?.company || "Company not specified"}
-                          {item?.period && (
-                            <span className="text-slate-400"> · {item.period}</span>
-                          )}
-                        </p>
-                      </div>
-                    </div>
-                    {item?.description && (
-                      <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
+      {/* Work experience */}
+      <Section
+        icon={Briefcase}
+        title="Work experience"
+        count={experience.length}
+      >
+        {experience.length ? (
+          <div className="space-y-3">
+            {experience.map((item, index) => (
+              <div
+                key={item?._id || index}
+                className="rounded-lg border border-slate-100 bg-slate-50/60 p-3.5"
+              >
+                <p className="text-sm font-bold text-slate-800">
+                  {[item?.role || item?.title, item?.company]
+                    .filter(Boolean)
+                    .join(" · ") || "Work experience"}
+                </p>
+                {item?.period && (
+                  <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+                    {item.period}
+                  </p>
+                )}
+                {item?.description && (
+                  <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-600">
+                    {item.description}
+                  </p>
+                )}
+                <EntryFields
+                  entry={item}
+                  skip={["role", "title", "company", "period", "description"]}
+                />
               </div>
-            ) : (
-              <Empty text="No work experience added" />
-            )}
-          </Section>
+            ))}
+          </div>
+        ) : (
+          <Empty />
+        )}
+      </Section>
 
-          {/* Education */}
-          <Section icon={GraduationCap} title="Education" count={education.length}>
-            {education.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {education.map((item, index) => (
-                  <div
-                    key={item?._id || index}
-                    className="flex items-start gap-3 rounded-lg border border-slate-100 bg-slate-50/60 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-white"
-                  >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-indigo-500">
-                      <GraduationCap size={16} />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-slate-800">
-                        {item?.degree || "Degree not specified"}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {item?.institution || "Institution not specified"}
-                        {item?.year && (
-                          <span className="text-slate-400"> · {item.year}</span>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+      {/* Education */}
+      <Section icon={GraduationCap} title="Education" count={education.length}>
+        {education.length ? (
+          <div className="space-y-3">
+            {education.map((item, index) => (
+              <div
+                key={item?._id || index}
+                className="rounded-lg border border-slate-100 bg-slate-50/60 p-3.5"
+              >
+                <p className="text-sm font-bold text-slate-800">
+                  {item?.degree || "Education"}
+                </p>
+                <p className="mt-0.5 text-xs font-semibold text-slate-500">
+                  {[item?.institution, item?.year].filter(Boolean).join(" · ") || (
+                    <MissingValue />
+                  )}
+                </p>
+                <EntryFields
+                  entry={item}
+                  skip={["degree", "institution", "year"]}
+                />
               </div>
-            ) : (
-              <Empty text="No education records" />
-            )}
-          </Section>
+            ))}
+          </div>
+        ) : (
+          <Empty />
+        )}
+      </Section>
 
-          {/* Repositories */}
-          <Section icon={GitFork} title="Portfolio projects" count={repositories.length}>
-            {repositories.length ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {repositories.map((repo, index) => (
-                  <div
-                    key={repo?.id || repo?._id || index}
-                    className="rounded-lg border border-slate-100 bg-slate-50/60 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-white"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="truncate text-sm font-bold text-slate-800">
-                        {repo?.name || "Untitled project"}
-                      </h3>
-                      {repo?.html_url && (
-                        <a
-                          href={repo.html_url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="shrink-0 text-slate-400 transition-colors hover:text-indigo-600"
-                          aria-label={`Open ${repo.name}`}
-                        >
-                          <ExternalLink size={14} />
-                        </a>
-                      )}
-                    </div>
-
-                    {repo?.description && (
-                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                        {repo.description}
-                      </p>
-                    )}
-
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                      {repo?.language && (
-                        <span className="inline-flex items-center gap-1">
-                          <Code2 size={12} className="text-indigo-500" />
-                          {repo.language}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center gap-1">
-                        <Star size={12} className="text-amber-500" />
-                        {repo?.stargazers_count || 0}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <GitFork size={12} className="text-slate-400" />
-                        {repo?.forks_count || 0}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Empty text="No projects in portfolio" />
-            )}
-          </Section>
-        </>
+      {/* Company details (clients only) */}
+      {isClient && (
+        <Section icon={Building2} title="Company details">
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <InfoItem
+              icon={Building2}
+              label="Company name"
+              value={user?.companyName}
+            />
+            <InfoItem
+              icon={Layers}
+              label="Company size"
+              value={user?.companySize}
+            />
+            <InfoItem
+              icon={Briefcase}
+              label="Industry"
+              value={user?.industry}
+            />
+            <InfoItem
+              icon={Phone}
+              label="Contact phone"
+              value={user?.contactPhone}
+            />
+            <InfoItem
+              icon={MessageSquare}
+              label="Preferred communication"
+              value={user?.preferredCommunication}
+            />
+            <InfoItem
+              icon={Globe}
+              label="Company website"
+              value={user?.companyWebsite}
+              href={
+                user?.companyWebsite
+                  ? normalizeUrl(user.companyWebsite)
+                  : ""
+              }
+            />
+          </div>
+        </Section>
       )}
+
+      {/* Raw record */}
+      <details className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <summary className="cursor-pointer text-xs font-bold text-slate-600">
+          Raw record (all stored fields)
+        </summary>
+        <pre className="mt-3 max-h-96 overflow-auto rounded-lg bg-slate-950 p-4 text-[10px] leading-relaxed text-slate-200">
+          {JSON.stringify(user, null, 2)}
+        </pre>
+      </details>
     </div>
   );
 }
