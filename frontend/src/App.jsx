@@ -2,6 +2,7 @@ import './App.css'
 import AuthScreen from './Screen/Basic/AuthScreen'
 import MainScreen from './Screen/Developers/MainScreen'
 import PageNotFound from './Screen/Basic/pageNotFound'
+import RejectedPage from './Screen/Basic/rejectedPage'
 import SplashScreen from './Screen/Basic/SplashScreen'
 import Accounts from './Screen/Developers/Accounts'
 import AccountSkelton from './Screen/Basic/AccountSkelton'
@@ -35,6 +36,7 @@ function AppRoutes() {
   const location = useLocation();
   const { fetchProfile, loading, user } = useAuthStore();
   const onPublicRoute = isPublicRoute(location.pathname);
+  const rejectedAttempt = new URLSearchParams(location.search).get("rejected");
   useEffect(() => {
     fetchProfile();
   }, [fetchProfile]);
@@ -56,6 +58,9 @@ function AppRoutes() {
       navigate(target, { replace: true });
     }
   }, [loading, user, navigate, onPublicRoute, location.pathname]);
+  if (rejectedAttempt) {
+    return <RejectedPage />;
+  }
   if (loading && !onPublicRoute) {
     return (
       <div>

@@ -253,6 +253,34 @@
   animation: floatY 3s ease-in-out infinite;
 }
 
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spinSlow 22s linear infinite;
+}
+
+@keyframes fogFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0) scale(1.08);
+  }
+}
+.animate-fog {
+  animation: fogFloat 11s ease-in-out infinite;
+}
+.animate-fog-slow {
+  animation: fogFloat 17s ease-in-out infinite;
+}
+
 @layer base {
   h1,
   h2,
@@ -271,7 +299,10 @@
   .animate-slide-up,
   .animate-slide-down,
   .animate-progress,
-  .animate-float {
+  .animate-float,
+  .animate-spin-slow,
+  .animate-fog,
+  .animate-fog-slow {
     animation: none !important;
   }
 }

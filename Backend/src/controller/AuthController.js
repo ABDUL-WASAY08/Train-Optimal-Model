@@ -1,5 +1,6 @@
 const axios = require("axios");
 const { Developer, Certificate } = require("../model/developerSchema");
+const RejectedUser = require("../model/rejectedUserSchema");
 const getUserModel = require("../model/getUserModel");
 const cloudinary = require("../api/cloudinary");
 const fetchPrivateEmail = async (accessToken) => {
@@ -81,6 +82,16 @@ const processGithubProfile = async (accessToken, profile, role = "developer") =>
   if (!email) {
     email = await fetchPrivateEmail(accessToken);
   }
+
+  const rejectedLookup = [{ githubId: String(profile.id) }];
+  if (email) {
+    rejectedLookup.push({ email: email.trim().toLowerCase() });
+  }
+  const rejected = await RejectedUser.findOne({ $or: rejectedLookup }).lean();
+  if (rejected) {
+    return { __rejected: true };
+  }
+
   const { repositories, topLanguages } = await fetchGithubRepoData(accessToken);
   const userData = {
     githubId: profile.id,
@@ -134,6 +145,12 @@ const githubCallback = async (req, res) => {
 const getProfile = async (req, res) => {
   if (!req.user) {
     return res.status(401).json({ success: false, message: "Unauthorized, please login first" });
+  }
+  if (req.user.status === "rejected") {
+    return res.status(200).json({
+      success: true,
+      user: req.user,
+    });
   }
   try {
     const fullUser = await getUserModel(req.user.role).findById(req.user._id);

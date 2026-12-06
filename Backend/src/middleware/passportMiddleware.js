@@ -4,6 +4,7 @@ const GoogleStrategy = require("passport-google-oauth20").Strategy;
 const { Developer } = require("../model/developerSchema");
 const Client = require("../model/clientSchema");
 const Admin = require("../model/adminSchema");
+const RejectedUser = require("../model/rejectedUserSchema");
 const { processGithubProfile } = require("../controller/AuthController");
 const { processGoogleProfile } = require("../controller/GoogleAuthController");
 passport.serializeUser((user, done) => {
@@ -14,7 +15,8 @@ passport.deserializeUser(async (id, done) => {
     const user =
       (await Developer.findById(id)) ||
       (await Client.findById(id)) ||
-      (await Admin.findById(id));
+      (await Admin.findById(id)) ||
+      (await RejectedUser.findById(id));
     done(null, user);
   } catch (error) {
     done(error, null);
@@ -33,6 +35,9 @@ passport.use(
       try {
         
         const user = await processGithubProfile(accessToken, profile);
+        if (user?.__rejected) {
+          return done(null, false, { message: "rejected" });
+        }
         return done(null, user);
       } catch (error) {
         return done(error, null);
@@ -52,6 +57,9 @@ passport.use(
       try {
         const role = req.session?.signupRole;
         const user = await processGoogleProfile(profile, role);
+        if (user?.__rejected) {
+          return done(null, false, { message: "rejected" });
+        }
         if (!user) {
           return done(null, false);
         }

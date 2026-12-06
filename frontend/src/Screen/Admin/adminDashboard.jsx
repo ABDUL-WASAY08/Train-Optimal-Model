@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Building2,
@@ -7,14 +7,15 @@ import {
   FolderKanban,
   Mail,
   RefreshCw,
-  ShieldCheck,
   UserCheck,
   UserRound,
+  UserX,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import DummyBadge from "../../Components/DummyBadge";
 import { useAuthStore } from "../../zustand/useAuthStore";
+import RejectUserDialog from "./RejectUserDialog";
 import { useAdminStore } from "./useAdminStore";
 
 const getRole = (user) => String(user?.role || "").toLowerCase();
@@ -39,9 +40,12 @@ function AdminDashboard({ onNavigate }) {
     usersLoading,
     usersError,
     fetchUsers,
-    approvedUserIds,
     approveUser,
+    rejectUser,
+    actionUserId,
   } = useAdminStore();
+
+  const [rejectTarget, setRejectTarget] = useState(null);
 
   useEffect(() => {
     fetchUsers();
@@ -60,8 +64,11 @@ function AdminDashboard({ onNavigate }) {
   }, [users]);
 
   const pendingUsers = useMemo(
-    () => users.filter((item) => !approvedUserIds.includes(item._id)),
-    [users, approvedUserIds],
+    () =>
+      users.filter(
+        (item) => String(item.status || "").toLowerCase() === "pending",
+      ),
+    [users],
   );
 
   const scrollToApprovals = () => {
@@ -135,11 +142,29 @@ function AdminDashboard({ onNavigate }) {
     },
   ];
 
-  const handleApprove = (account) => {
-    approveUser(account._id);
-    toast.success(
-      `${account.name || account.username || "User"} approved successfully`,
-    );
+  const handleApprove = async (account) => {
+    const result = await approveUser(account._id);
+    if (result.success) {
+      toast.success(
+        `${account.name || account.username || "User"} approved successfully`,
+      );
+    } else {
+      toast.error(result.error);
+    }
+  };
+
+  const handleRejectConfirm = async (reason) => {
+    if (!rejectTarget) return;
+
+    const result = await rejectUser(rejectTarget._id, reason);
+    if (result.success) {
+      toast.success(
+        `${rejectTarget.name || rejectTarget.username || "User"} rejected and data removed`,
+      );
+      setRejectTarget(null);
+    } else {
+      toast.error(result.error);
+    }
   };
 
   return (
@@ -241,7 +266,6 @@ function AdminDashboard({ onNavigate }) {
               <h2 className="text-sm font-bold text-slate-900">
                 Pending user approvals
               </h2>
-              <DummyBadge />
               {!usersLoading && (
                 <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
                   {pendingUsers.length}
@@ -249,8 +273,8 @@ function AdminDashboard({ onNavigate }) {
               )}
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              New accounts awaiting admin approval. Local-only for now and
-              resets on refresh.
+              New accounts awaiting admin review. Approve to confirm access or
+              reject to remove the account and its data.
             </p>
           </div>
 
@@ -316,7 +340,7 @@ function AdminDashboard({ onNavigate }) {
                   <th className="px-5 py-3">User role</th>
                   <th className="px-5 py-3">User email</th>
                   <th className="px-5 py-3">Status</th>
-                  <th className="px-5 py-3 text-right">Action</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -382,14 +406,26 @@ function AdminDashboard({ onNavigate }) {
                       </td>
 
                       <td className="px-5 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleApprove(account)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-sm shadow-indigo-200 transition-all duration-300 hover:bg-indigo-700 active:scale-95"
-                        >
-                          <UserCheck size={12} />
-                          Approve
-                        </button>
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleApprove(account)}
+                            disabled={actionUserId === account._id}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[10px] font-bold text-white shadow-sm shadow-indigo-200 transition-all duration-300 hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <UserCheck size={12} />
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRejectTarget(account)}
+                            disabled={actionUserId === account._id}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[10px] font-bold text-rose-600 transition-all duration-300 hover:bg-rose-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <UserX size={12} />
+                            Reject
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -399,6 +435,15 @@ function AdminDashboard({ onNavigate }) {
           </div>
         )}
       </section>
+
+      {rejectTarget && (
+        <RejectUserDialog
+          user={rejectTarget}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={handleRejectConfirm}
+          processing={actionUserId === rejectTarget._id}
+        />
+      )}
     </div>
   );
 }

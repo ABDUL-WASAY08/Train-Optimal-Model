@@ -312,6 +312,8 @@ function AllUser() {
             {filteredUsers.map((user) => {
               const meta = ROLE_META[getRole(user)] || ROLE_META.developer;
               const RoleIcon = meta.icon;
+              const isPending =
+                String(user.status || "").toLowerCase() === "pending";
 
               const subtitle =
                 getRole(user) === "client"
@@ -353,12 +355,28 @@ function AllUser() {
                       </div>
                     </div>
 
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[9px] font-semibold transition-all duration-300 group-hover:scale-105 ${meta.className}`}
-                    >
-                      <RoleIcon size={10} />
-                      {meta.label}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[9px] font-semibold transition-all duration-300 group-hover:scale-105 ${meta.className}`}
+                      >
+                        <RoleIcon size={10} />
+                        {meta.label}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9px] font-semibold ${
+                          isPending
+                            ? "border-amber-200 bg-amber-50 text-amber-700"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        <span
+                          className={`h-1 w-1 rounded-full ${
+                            isPending ? "bg-amber-500" : "bg-emerald-500"
+                          }`}
+                        />
+                        {isPending ? "Pending" : "Approved"}
+                      </span>
+                    </div>
                   </div>
 
                   {/* User details */}

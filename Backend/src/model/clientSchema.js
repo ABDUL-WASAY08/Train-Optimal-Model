@@ -44,6 +44,11 @@ const clientSchema = new mongoose.Schema(
       enum: ["client"],
       default: "client",
     },
+    status: {
+      type: String,
+      enum: ["pending", "approved"],
+      default: "pending",
+    },
     dob: {
       type: Date,
       default: null,

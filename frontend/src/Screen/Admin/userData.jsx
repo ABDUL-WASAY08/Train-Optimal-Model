@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -18,8 +19,12 @@ import {
   MessageSquare,
   Phone,
   RefreshCw,
+  UserCheck,
   UserRound,
+  UserX,
 } from "lucide-react";
+import { toast } from "sonner";
+import RejectUserDialog from "./RejectUserDialog";
 import { useAdminStore } from "./useAdminStore";
 
 const formatDate = (value) => {
@@ -245,11 +250,44 @@ function UserData({ userId, onBack }) {
     selectedUserLoading,
     selectedUserError,
     fetchUserById,
+    approveUser,
+    rejectUser,
+    actionUserId,
   } = useAdminStore();
+
+  const [rejectTarget, setRejectTarget] = useState(null);
 
   const isDeveloper =
     String(user?.role || "").toLowerCase() === "developer";
   const isClient = !isDeveloper;
+  const status = String(user?.status || "approved").toLowerCase();
+  const isPending = status === "pending";
+
+  const handleApprove = async () => {
+    if (!user) return;
+    const result = await approveUser(user._id);
+    if (result.success) {
+      toast.success(
+        `${user.name || user.username || "User"} approved successfully`,
+      );
+    } else {
+      toast.error(result.error);
+    }
+  };
+
+  const handleRejectConfirm = async (reason) => {
+    if (!rejectTarget) return;
+    const result = await rejectUser(rejectTarget._id, reason);
+    if (result.success) {
+      toast.success(
+        `${rejectTarget.name || rejectTarget.username || "User"} rejected and data removed`,
+      );
+      setRejectTarget(null);
+      onBack();
+    } else {
+      toast.error(result.error);
+    }
+  };
 
   const education = Array.isArray(user?.education) ? user.education : [];
   const experience = Array.isArray(user?.workExperience)
@@ -351,6 +389,42 @@ function UserData({ userId, onBack }) {
               <Calendar size={12} />
               Joined {formatDate(user?.createdAt)}
             </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${
+                isPending
+                  ? "border-amber-200 bg-amber-50 text-amber-700"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isPending ? "bg-amber-500" : "bg-emerald-500"
+                }`}
+              />
+              {isPending ? "Pending approval" : "Approved"}
+            </span>
+
+            {isPending && (
+              <button
+                type="button"
+                onClick={handleApprove}
+                disabled={actionUserId === user?._id}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[10px] font-bold text-white shadow-sm shadow-indigo-200 transition-all hover:bg-indigo-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UserCheck size={12} />
+                Approve
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setRejectTarget(user)}
+              disabled={actionUserId === user?._id}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-[10px] font-bold text-rose-600 transition-all hover:bg-rose-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <UserX size={12} />
+              Reject
+            </button>
           </div>
         </div>
 
@@ -556,6 +630,15 @@ function UserData({ userId, onBack }) {
           {JSON.stringify(user, null, 2)}
         </pre>
       </details>
+
+      {rejectTarget && (
+        <RejectUserDialog
+          user={rejectTarget}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={handleRejectConfirm}
+          processing={actionUserId === rejectTarget._id}
+        />
+      )}
     </div>
   );
 }

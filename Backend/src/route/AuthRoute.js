@@ -5,6 +5,23 @@ const { googleCallback } = require("../controller/GoogleAuthController");
 const ensureAuthenticated = require("../middleware/isAuthenticate");
 const router = express.Router();
 
+const finishAuth = (strategy) => (req, res, next) => {
+  passport.authenticate(strategy, (err, user, info) => {
+    if (err) return next(err);
+
+    if (!user) {
+      const query = info?.message === "rejected" ? "rejected=1" : "error=true";
+      return res.redirect(`${process.env.FRONTEND_URI}/Authorization?${query}`);
+    }
+
+    return req.logIn(user, (loginErr) => {
+      if (loginErr) return next(loginErr);
+      if (strategy === "github") return githubCallback(req, res);
+      return googleCallback(req, res);
+    });
+  })(req, res, next);
+};
+
 
 // for githib 
 router.get(
@@ -15,11 +32,7 @@ router.get(
   },
   passport.authenticate("github", { scope: ["user:email", "read:user", "repo"] })
 );
-router.get(
-  "/github/callback",
-  passport.authenticate("github", { failureRedirect: "http://localhost:5173/Authorization?error=true" }),
-  githubCallback
-);
+router.get("/github/callback", finishAuth("github"));
 
 // for google 
 
@@ -35,11 +48,7 @@ router.get(
   },
   passport.authenticate("google", { scope: ["profile", "email"] })
 );
-router.get(
-  "/google/callback",
-  passport.authenticate("google", { failureRedirect: "http://localhost:5173/Authorization?error=true" }),
-  googleCallback
-);
+router.get("/google/callback", finishAuth("google"));
 router.get("/me",ensureAuthenticated, getProfile);
 router.get("/commit-stats",ensureAuthenticated, getCommitStats);
 router.post("/logout",ensureAuthenticated, logout);

@@ -1,5 +1,6 @@
 const Client = require("../model/clientSchema");
 const Admin = require("../model/adminSchema");
+const RejectedUser = require("../model/rejectedUserSchema");
 
 const getModel = (role) => (role === "admin" ? Admin : Client);
 
@@ -12,6 +13,19 @@ const processGoogleProfile = async (profile, role) => {
     (!email || !adminEmail || email.trim().toLowerCase() !== adminEmail)
   ) {
     return null;
+  }
+
+  if (role !== "admin") {
+    const rejectedLookup = [{ googleId: String(profile.id) }];
+    if (email) {
+      rejectedLookup.push({ email: email.trim().toLowerCase() });
+    }
+    const rejected = await RejectedUser.findOne({
+      $or: rejectedLookup,
+    }).lean();
+    if (rejected) {
+      return { __rejected: true };
+    }
   }
 
   const name =

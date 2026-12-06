@@ -13,6 +13,11 @@ const developerSchema = new mongoose.Schema(
       enum: ["developer", "client", "admin"],
       default: "developer",
     },
+    status: {
+      type: String,
+      enum: ["pending", "approved"],
+      default: "pending",
+    },
     accessToken: String,
     topLanguages: Array,
     repositories: [

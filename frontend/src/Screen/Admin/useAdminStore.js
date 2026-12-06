@@ -21,14 +21,56 @@ export const useAdminStore = create((set) => ({
   },
   clearUsersError: () => set({ usersError: null }),
 
-  approvedUserIds: [],
-  approveUser: (id) =>
-    set((state) =>
-      state.approvedUserIds.includes(id)
-        ? { approvedUserIds: state.approvedUserIds }
-        : { approvedUserIds: [...state.approvedUserIds, id] },
-    ),
-  resetApprovals: () => set({ approvedUserIds: [] }),
+  actionUserId: null,
+  approveUser: async (id) => {
+    set({ actionUserId: id });
+    try {
+      const response = await api.patch(`/admin/users/${id}/approve`);
+      const updated = response.data?.data;
+
+      set((state) => ({
+        users: state.users.map((user) =>
+          user._id === id
+            ? { ...user, ...(updated || {}), status: "approved" }
+            : user,
+        ),
+        selectedUser:
+          state.selectedUser?._id === id
+            ? { ...state.selectedUser, ...(updated || {}), status: "approved" }
+            : state.selectedUser,
+        actionUserId: null,
+      }));
+
+      return { success: true, user: updated };
+    } catch (err) {
+      const errorMessage =
+        err.response?.data?.message || "Failed to approve user";
+      set({ actionUserId: null });
+      return { success: false, error: errorMessage };
+    }
+  },
+  rejectUser: async (id, reason) => {
+    set({ actionUserId: id });
+    try {
+      const response = await api.patch(`/admin/users/${id}/reject`, {
+        reason,
+      });
+
+      set((state) => ({
+        users: state.users.filter((user) => user._id !== id),
+        selectedUser:
+          state.selectedUser?._id === id ? null : state.selectedUser,
+        actionUserId: null,
+      }));
+
+      return { success: true, data: response.data?.data };
+    } catch (err) {
+      const errorMessage =
+        err.response?.data?.message || "Failed to reject user";
+      set({ actionUserId: null });
+      return { success: false, error: errorMessage };
+    }
+  },
 
   selectedUser: null,
   selectedUserLoading: false,
