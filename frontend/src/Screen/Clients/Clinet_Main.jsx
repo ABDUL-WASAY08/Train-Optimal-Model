@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import ClientSidebar from "./client_Sidebar";
+import ClientNavbar from "./ClientNavbar";
 import ClientDashboard from "./clientDashboard";
 import DeveloperMarket from "./DeveloperMarket";
 import ClientAccounts from "./ClientAccounts";
@@ -29,7 +30,7 @@ function Clinet_Main() {
   const renderContent = () => {
     switch (displayItem.toUpperCase()) {
       case "DASHBOARD":
-        return <ClientDashboard />;
+        return <ClientDashboard onNavigate={handleSelect} />;
 
       case "MY PROJECTS":
         return <MyProjects />;
@@ -65,7 +66,10 @@ function Clinet_Main() {
         onSelect={handleSelect}
         locked={isLocked}
       />
-      <main className="min-w-0 flex-1 overflow-y-auto">{renderContent()}</main>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <ClientNavbar onSettings={() => handleSelect("Accounts")} />
+        <main className="min-w-0 flex-1 overflow-y-auto">{renderContent()}</main>
+      </div>
     </div>
   );
 }

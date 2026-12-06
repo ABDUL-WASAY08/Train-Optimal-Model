@@ -345,10 +345,10 @@ function Setting() {
       <div className="w-full pt-[15px] px-[5px] space-y-5">
         
         {/* Top Profile Card */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs space-y-4">
+        <div className="bg-white p-5 rounded-2xl  shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-normal text-xl overflow-hidden shrink-0 shadow-xs">
+              <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-700 font-normal text-xl overflow-hidden shrink-0 shadow-xs">
                 {user?.avatarUrl ? (
                   <img src={user.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
                 ) : user?.name ? (

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -28,13 +29,19 @@ const getPreferredContact = (client) => {
       icon: Phone,
     };
   }
-  if (preference === "email" || preference === "slack" || preference === "video call") {
+
+  if (
+    preference === "email" ||
+    preference === "slack" ||
+    preference === "video call"
+  ) {
     return {
       label: client?.preferredCommunication || "Email",
       value: client?.email || "Not provided",
       icon: Mail,
     };
   }
+
   return {
     label: client?.preferredCommunication || "Contact",
     value: client?.email || client?.contactPhone || "Not provided",
@@ -43,13 +50,19 @@ const getPreferredContact = (client) => {
 };
 
 const formatBudget = (budget) => {
+  if (budget === null || budget === undefined || budget === "") {
+    return "Not set";
+  }
+
   const value = Number(budget);
   return Number.isFinite(value) ? `$${value.toLocaleString()}` : "Not set";
 };
 
 const formatDate = (value) => {
   if (!value) return "—";
+
   const date = new Date(value);
+
   return Number.isNaN(date.getTime())
     ? "—"
     : date.toLocaleDateString(undefined, {
@@ -64,14 +77,31 @@ const getInitials = (value) => {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
+
   if (!parts.length) return "CL";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
+
+function InfoSection({ title, icon: Icon, children }) {
+  return (
+    <section className="border-t border-slate-100 pt-5">
+      <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800">
+        <Icon size={16} className="text-indigo-600" />
+        {title}
+      </h3>
+      <div className="mt-3 text-sm leading-6 text-slate-600">
+        {children}
+      </div>
+    </section>
+  );
+}
 
 function MarketplaceProject() {
   const { projectId } = useParams();
   const navigate = useNavigate();
+
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -80,14 +110,21 @@ function MarketplaceProject() {
     let cancelled = false;
     const controller = new AbortController();
 
+    setLoading(true);
+    setError("");
+
     api
-      .get(`/projects/marketplace/${projectId}`, { signal: controller.signal })
+      .get(`/projects/marketplace/${projectId}`, {
+        signal: controller.signal,
+      })
       .then((response) => {
-        if (cancelled) return;
-        setProject(response.data?.data || null);
+        if (!cancelled) {
+          setProject(response.data?.data || null);
+        }
       })
       .catch((requestError) => {
         if (cancelled || requestError?.code === "ERR_CANCELED") return;
+
         setError(
           requestError?.response?.data?.message ||
             "Failed to load this project proposal."
@@ -104,26 +141,30 @@ function MarketplaceProject() {
   }, [projectId]);
 
   const goBack = () => {
-    navigate("/dashboard", { state: { activeItem: "MARKETPLACE" } });
+    navigate("/dashboard", {
+      state: { activeItem: "MARKETPLACE" },
+    });
   };
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-5">
-        <div className="h-8 w-32 animate-pulse rounded-xl bg-slate-200" />
-        <div className="animate-pulse rounded-3xl border border-slate-200 bg-white p-6">
-          <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-2xl bg-slate-200" />
-            <div className="flex-1 space-y-2">
-              <div className="h-4 w-1/3 rounded bg-slate-200" />
-              <div className="h-3 w-1/4 rounded bg-slate-100" />
-            </div>
+      <div className="mx-auto max-w-6xl animate-pulse space-y-5">
+        <div className="h-8 w-36 rounded-lg bg-slate-200" />
+
+        <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+          <div className="rounded-xl border border-slate-200 bg-white p-6">
+            <div className="h-5 w-40 rounded bg-slate-200" />
+            <div className="mt-5 h-8 w-3/4 rounded bg-slate-200" />
+            <div className="mt-4 h-3 w-full rounded bg-slate-100" />
+            <div className="mt-2 h-3 w-5/6 rounded bg-slate-100" />
+            <div className="mt-8 h-4 w-32 rounded bg-slate-200" />
+            <div className="mt-4 h-20 rounded bg-slate-100" />
           </div>
-          <div className="mt-6 h-5 w-2/3 rounded bg-slate-200" />
-          <div className="mt-3 space-y-2">
-            <div className="h-3 w-full rounded bg-slate-100" />
-            <div className="h-3 w-5/6 rounded bg-slate-100" />
-            <div className="h-3 w-4/6 rounded bg-slate-100" />
+
+          <div className="h-72 rounded-xl border border-slate-200 bg-white p-6">
+            <div className="h-5 w-32 rounded bg-slate-200" />
+            <div className="mt-6 h-20 rounded bg-slate-100" />
+            <div className="mt-5 h-16 rounded bg-slate-100" />
           </div>
         </div>
       </div>
@@ -136,17 +177,20 @@ function MarketplaceProject() {
         <button
           type="button"
           onClick={goBack}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-indigo-600"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16} />
           Back to Marketplace
         </button>
-        <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 p-10 text-center">
-          <FileText size={28} className="mx-auto text-rose-300" />
-          <p className="mt-3 text-sm font-bold text-rose-700">
+
+        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-10 text-center">
+          <FileText size={30} className="mx-auto text-slate-300" />
+
+          <h2 className="mt-3 text-base font-bold text-slate-800">
             Proposal unavailable
-          </p>
-          <p className="mt-1 text-xs text-rose-600/80">
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-500">
             {error || "This project is no longer open for bids."}
           </p>
         </div>
@@ -157,31 +201,159 @@ function MarketplaceProject() {
   const client = project.clientId || {};
   const preferredContact = getPreferredContact(client);
   const ContactIcon = preferredContact.icon;
+
   const skills = Array.isArray(project.requiredSkills)
     ? project.requiredSkills.filter(Boolean)
     : [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5 pb-8">
+
+      {/* Top navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={goBack}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-50"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-indigo-600"
         >
-          <ArrowLeft size={14} />
+          <ArrowLeft size={16} />
           Back to Marketplace
         </button>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+
+        <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           Open for bids
         </span>
       </div>
 
-      <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <header className="border-b border-slate-100 bg-gradient-to-br from-slate-50 to-indigo-50/40 p-6 sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-indigo-100 bg-indigo-600 text-white">
+      {/* Main layout */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+
+        {/* Main project content */}
+        <main className="min-w-0 rounded-xl border border-slate-200 bg-white">
+
+          {/* Project heading */}
+          <div className="p-5 sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              Project proposal
+            </p>
+
+            <h1 className="mt-2 text-2xl font-black leading-tight text-slate-900 sm:text-3xl">
+              {project.title || "Untitled project"}
+            </h1>
+
+            <p className="mt-3 text-xs text-slate-400">
+              Posted on {formatDate(project.createdAt)}
+            </p>
+
+            <div className="mt-6">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                <FileText size={16} className="text-indigo-600" />
+                Project description
+              </h2>
+
+              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-slate-600">
+                {project.description || "No description provided."}
+              </p>
+            </div>
+          </div>
+
+          {/* Skills */}
+          <div className="border-t border-slate-100 px-5 py-5 sm:px-7">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
+              <ListChecks size={16} className="text-indigo-600" />
+              Required skills
+            </h2>
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {skills.length ? (
+                skills.map((skill, index) => (
+                  <span
+                    key={`${skill}-${index}`}
+                    className="rounded-md border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition-colors hover:bg-indigo-100"
+                  >
+                    {skill}
+                  </span>
+                ))
+              ) : (
+                <p className="text-sm text-slate-400">
+                  No specific skills listed.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Requirements and deliverables */}
+          <div className="grid gap-6 border-t border-slate-100 p-5 sm:grid-cols-2 sm:p-7">
+            <InfoSection title="Project requirements" icon={ListChecks}>
+              <p className="whitespace-pre-line">
+                {project.projectRequirement ||
+                  "No additional requirements provided."}
+              </p>
+            </InfoSection>
+
+            <InfoSection title="Deliverables" icon={CheckCircle2}>
+              <p className="whitespace-pre-line">
+                {project.deliverables || "No deliverables listed."}
+              </p>
+            </InfoSection>
+          </div>
+
+          {/* Footer note */}
+          <div className="flex items-start gap-3 rounded-b-xl border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-7">
+            <ShieldCheck
+              size={17}
+              className="mt-0.5 shrink-0 text-emerald-600"
+            />
+            <p className="text-xs leading-5 text-slate-500">
+              Review the project requirements and deliverables carefully before
+              placing your bid.
+            </p>
+          </div>
+        </main>
+
+        {/* Right sidebar */}
+        <aside className="space-y-5">
+
+          {/* Budget and delivery */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-sm font-bold text-slate-800">
+              Project overview
+            </h2>
+
+            <div className="mt-5">
+              <p className="flex items-center gap-2 text-xs font-medium text-slate-400">
+                <Wallet size={14} className="text-indigo-500" />
+                Project budget
+              </p>
+
+              <p className="mt-1 text-2xl font-black text-slate-900">
+                {formatBudget(project.budget)}
+              </p>
+            </div>
+
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <p className="flex items-center gap-2 text-xs font-medium text-slate-400">
+                <CalendarClock size={14} className="text-indigo-500" />
+                Expected delivery
+              </p>
+
+              <p className="mt-1 text-base font-bold text-slate-800">
+                {project.expectedDeliveryDays
+                  ? `${project.expectedDeliveryDays} days`
+                  : "Flexible"}
+              </p>
+            </div>
+          </section>
+
+          {/* Client information */}
+          <section className="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 className="text-sm font-bold text-slate-800">
+              About the client
+            </h2>
+
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-indigo-600 text-sm font-bold text-white">
                 {client.avatarUrl ? (
                   <img
                     src={client.avatarUrl}
@@ -189,145 +361,62 @@ function MarketplaceProject() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className="text-sm font-black tracking-wide">
-                    {getInitials(client.companyName || client.name)}
-                  </span>
+                  getInitials(client.companyName || client.name)
                 )}
               </div>
+
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-600">
-                  Project proposal
-                </p>
-                <h1 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
+                <p className="truncate text-sm font-bold text-slate-900">
                   {client.companyName || client.name || "Client"}
-                </h1>
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                  {client.industry && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Building2 size={12} className="text-slate-400" />
-                      {client.industry}
-                    </span>
-                  )}
-                  {client.companySize && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Users size={12} className="text-slate-400" />
-                      {client.companySize} employees
-                    </span>
-                  )}
-                  {client.location && (
-                    <span className="inline-flex items-center gap-1.5">
-                      <MapPin size={12} className="text-slate-400" />
-                      {client.location}
-                    </span>
-                  )}
+                </p>
+
+                <p className="text-xs text-slate-400">
+                  {client.industry || "Client"}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white/80 px-4 py-3 text-xs sm:min-w-56">
-              <p className="flex items-center gap-1.5 font-bold text-slate-900">
-                <User2 size={13} className="text-indigo-500" />
-                {client.name || "Client contact"}
-              </p>
-              <p className="mt-1.5 flex items-center gap-1.5 text-slate-500">
-                <ContactIcon size={12} className="shrink-0" />
-                <span className="truncate">
-                  {preferredContact.label}: {preferredContact.value}
-                </span>
-              </p>
-            </div>
-          </div>
-        </header>
-
-        <div className="p-6 sm:p-8">
-          <section>
-            <h2 className="text-lg font-black text-slate-900 sm:text-xl">
-              {project.title || "Untitled project"}
-            </h2>
-            <p className="mt-1 text-xs font-semibold text-slate-400">
-              Posted {formatDate(project.createdAt)}
-            </p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                  <Wallet size={12} className="text-indigo-500" /> Budget
-                </p>
-                <p className="mt-1 text-xl font-black text-slate-900">
-                  {formatBudget(project.budget)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
-                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                  <CalendarClock size={12} className="text-indigo-500" /> Expected delivery
-                </p>
-                <p className="mt-1 text-xl font-black text-slate-900">
-                  {project.expectedDeliveryDays
-                    ? `${project.expectedDeliveryDays} days`
-                    : "Flexible"}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="mt-7 border-t border-slate-100 pt-6">
-            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-              <FileText size={15} className="text-indigo-600" /> Project description
-            </h3>
-            <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600">
-              {project.description || "No description provided."}
-            </p>
-          </section>
-
-          <section className="mt-7 border-t border-slate-100 pt-6">
-            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-              <ListChecks size={15} className="text-indigo-600" /> Required skills
-            </h3>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {skills.length ? (
-                skills.map((skill) => (
-                  <span
-                    key={skill}
-                    className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700"
-                  >
-                    {skill}
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-slate-400">No specific skills listed.</span>
+            <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
+              {client.name && (
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <User2 size={14} className="shrink-0 text-slate-400" />
+                  <span>{client.name}</span>
+                </div>
               )}
+
+              {client.companySize && (
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <Users size={14} className="shrink-0 text-slate-400" />
+                  <span>{client.companySize} employees</span>
+                </div>
+              )}
+
+              {client.location && (
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <MapPin size={14} className="shrink-0 text-slate-400" />
+                  <span>{client.location}</span>
+                </div>
+              )}
+
+              <div className="flex items-start gap-2 text-xs text-slate-600">
+                <ContactIcon
+                  size={14}
+                  className="mt-0.5 shrink-0 text-slate-400"
+                />
+
+                <div className="min-w-0">
+                  <p className="font-semibold text-slate-700">
+                    {preferredContact.label}
+                  </p>
+                  <p className="mt-0.5 break-words text-slate-500">
+                    {preferredContact.value}
+                  </p>
+                </div>
+              </div>
             </div>
           </section>
-
-          <div className="mt-7 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">
-            <section>
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <ListChecks size={15} className="text-indigo-600" /> Project requirements
-              </h3>
-              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600">
-                {project.projectRequirement || "No additional requirements provided."}
-              </p>
-            </section>
-
-            <section>
-              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <CheckCircle2 size={15} className="text-indigo-600" /> Deliverables
-              </h3>
-              <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-slate-600">
-                {project.deliverables || "No deliverables listed."}
-              </p>
-            </section>
-          </div>
-        </div>
-
-        <footer className="flex items-start gap-3 border-t border-slate-100 bg-slate-50/70 px-6 py-4 sm:px-8">
-          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600" />
-          <p className="text-[11px] leading-relaxed text-slate-500">
-            This proposal is submitted directly by the client through TOM. Review
-            the requirements carefully before placing your bid.
-          </p>
-        </footer>
-      </article>
+        </aside>
+      </div>
     </div>
   );
 }

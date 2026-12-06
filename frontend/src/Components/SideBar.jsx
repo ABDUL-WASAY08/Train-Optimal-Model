@@ -25,9 +25,9 @@ const NAV_ITEMS = [
   { label: "CODE IMPROVEMENT", icon: Sparkles },
   { label: "README GENERATOR", icon: FileCode },
   { label: "DOCUMENTATION", icon: FileText },
-  { label: "MARKETPLACE", icon: ShoppingBag },
+  { label: "Dev MARKETPLACE", icon: ShoppingBag },
   { label: "MY BIDS", icon: Briefcase },
-  { label: "PROJECTS", icon: FolderKanban },
+  { label: "My PROJECTS", icon: FolderKanban },
   { label: "PORTFOLIO", icon: PersonStanding },
   { label: "SETTINGS", icon: Settings },
 ];

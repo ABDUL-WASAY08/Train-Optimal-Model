@@ -403,6 +403,18 @@ function PublicPortfolio() {
         const data = unwrapPortfolio(response.data);
         if (!data) throw new Error("Portfolio not found");
         setPortfolio(data);
+
+        const viewKey = `fyp:portfolio-view:${String(username).toLowerCase()}`;
+        if (window.sessionStorage.getItem(viewKey) !== "1") {
+          window.sessionStorage.setItem(viewKey, "1");
+          api
+            .post(`/user/portfolio/${encodeURIComponent(username)}/view`, null, {
+              withCredentials: false,
+            })
+            .catch(() => {
+              window.sessionStorage.removeItem(viewKey);
+            });
+        }
       })
       .catch((requestError) => {
         if (cancelled || requestError?.code === "ERR_CANCELED") return;

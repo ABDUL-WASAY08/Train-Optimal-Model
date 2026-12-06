@@ -34,7 +34,6 @@ function ClientSidebar({ activeItem, onSelect, locked = false }) {
 
   return (
     <>
-      {/* Mobile Backdrop */}
       {isOpen && (
         <div
           onClick={toggleSidebar}
@@ -79,8 +78,8 @@ function ClientSidebar({ activeItem, onSelect, locked = false }) {
                 </div>
               </div>
             ) : (
-              <span className="mx-auto hidden h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-500/20 md:flex">
-                <Cat size={18} />
+              <span className="mx-auto hidden   items-center justify-center rounded-xl bg-indigo-600 shadow-md shadow-indigo-500/20 md:flex">
+                <Cat size={30} className="p-2" />
               </span>
             )}
 
@@ -150,7 +149,7 @@ function ClientSidebar({ activeItem, onSelect, locked = false }) {
           {/* Footer */}
           <div className="border-t border-slate-800/80 p-3">
             <p className="text-center text-[10px] text-slate-500">
-              {isOpen ? "© 2026 TOM — Train Optimal Model" : "TOM"}
+              {isOpen ? "Train Optimal Model" : "TOM"}
             </p>
           </div>
 

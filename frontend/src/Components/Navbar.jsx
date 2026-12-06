@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Share2, Settings, LogOut, Cat, Menu } from 'lucide-react';
 import { useAuthStore } from '../zustand/useAuthStore';
 import { useNavigate } from 'react-router-dom';
@@ -31,7 +31,7 @@ function Navbar({ onSelectTab }) {
       } else {
         toast.error("Logout failed");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred during sign out");
     }
   };

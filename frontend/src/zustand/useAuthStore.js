@@ -1,11 +1,14 @@
 import { create } from "zustand";
 import api from "../api/axios";
 
-export const useAuthStore = create((set, get) => ({
+export const useAuthStore = create((set) => ({
   user: null,
   isAuthenticated: false,
   loading: true,
   error: null,
+  commitStats: null,
+  commitStatsLoading: false,
+  commitStatsError: null,
   loginWithGithub: (role) => {
     const githubUrl = new URL(import.meta.env.VITE_GITHUB_URL);
     githubUrl.searchParams.set("role", role);
@@ -16,7 +19,7 @@ export const useAuthStore = create((set, get) => ({
     googleUrl.searchParams.set("role", role);
     window.location.href = googleUrl.toString();
   },
-  fetchProfile: async (force = false) => {
+  fetchProfile: async () => {
     set({ loading: true, error: null });
     try {
       const response = await api.get("/auth/me");
@@ -36,6 +39,26 @@ export const useAuthStore = create((set, get) => ({
   },
   setUser: (userData) =>
     set((state) => ({ user: { ...state.user, ...userData } })),
+  fetchCommitStats: async () => {
+    set({ commitStatsLoading: true, commitStatsError: null });
+    try {
+      const response = await api.get("/auth/commit-stats");
+      set({
+        commitStats: response.data?.data || null,
+        commitStatsLoading: false,
+      });
+      return { success: true };
+    } catch (err) {
+      const error =
+        err.response?.data?.message || "Failed to load commit stats";
+      set({
+        commitStats: null,
+        commitStatsError: error,
+        commitStatsLoading: false,
+      });
+      return { success: false, error };
+    }
+  },
   updateDob: async (dob) => {
     try {
       const response = await api.put("/auth/update-dob", { dob });
@@ -59,6 +82,9 @@ export const useAuthStore = create((set, get) => ({
         isAuthenticated: false,
         loading: false,
         error: null,
+        commitStats: null,
+        commitStatsLoading: false,
+        commitStatsError: null,
       });
       return { success: true };
     } catch (err) {
@@ -78,6 +104,9 @@ export const useAuthStore = create((set, get) => ({
         isAuthenticated: false,
         loading: false,
         error: null,
+        commitStats: null,
+        commitStatsLoading: false,
+        commitStatsError: null,
       });
       return {
         success: true,

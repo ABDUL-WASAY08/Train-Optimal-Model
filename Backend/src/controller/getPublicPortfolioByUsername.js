@@ -58,6 +58,38 @@ const GetAllDevelopers = async (req, res) => {
     });
   }
 };
+const RecordPortfolioView = async (req, res) => {
+  try {
+    const { username } = req.params;
+    const user = await Developer.findOneAndUpdate(
+      {
+        username: { $regex: new RegExp(`^${escapeRegex(username)}$`, "i") },
+      },
+      { $inc: { countPortfolio: 1 } },
+      { new: true, projection: { countPortfolio: 1 } },
+    );
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Portfolio not found",
+      });
+    }
+    res.status(200).json({
+      success: true,
+      message: "Portfolio view recorded",
+      data: {
+        countPortfolio: user.countPortfolio,
+      },
+    });
+  } catch (error) {
+    console.error("Error recording portfolio view:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to record portfolio view",
+      error: error.message,
+    });
+  }
+};
 const GetportfolioUrl = async (req, res) => {
   try {
     if (!req.user) {
@@ -89,4 +121,4 @@ const GetportfolioUrl = async (req, res) => {
       });
   }
 };
-module.exports = {GetPublicPortfolio,GetAllDevelopers,GetportfolioUrl};
+module.exports = {GetPublicPortfolio,GetAllDevelopers,GetportfolioUrl,RecordPortfolioView};

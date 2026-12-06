@@ -1,9 +1,6 @@
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import {
   FileText,
-  LayoutDashboard,
-  LogOut,
+  FolderKanban,
   Mail,
   ShieldCheck,
   Users,
@@ -11,86 +8,75 @@ import {
 import { useAuthStore } from "../../zustand/useAuthStore";
 
 function AdminDashboard() {
-  const navigate = useNavigate();
-  const { user, logout } = useAuthStore();
-
-  const handleLogout = async () => {
-    const result = await logout();
-    if (!result?.success) {
-      toast.error(result?.error || "Sign out failed. Please try again.");
-      return;
-    }
-    navigate("/Authorization", { replace: true });
-  };
+  const { user } = useAuthStore();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="h-10 w-10 rounded-xl bg-indigo-600 flex items-center justify-center">
-            <ShieldCheck size={20} />
-          </span>
-          <div>
-            <p className="text-xs text-slate-400 uppercase tracking-wider">TOM Platform</p>
-            <h1 className="text-lg font-extrabold">Admin Dashboard</h1>
-          </div>
+    <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <div>
+        <div className="mb-2 inline-flex items-center gap-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[2px] text-indigo-600">
+          <ShieldCheck size={12} />
+          Admin
         </div>
-        <button
-          onClick={handleLogout}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer"
-        >
-          <LogOut size={15} />
-          Sign out
-        </button>
-      </header>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Admin Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Platform overview and quick insights.
+        </p>
+      </div>
 
-      <main className="max-w-6xl mx-auto px-6 py-10 space-y-8">
-        <section className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 border border-indigo-200 rounded-full px-3 py-1">
-              <ShieldCheck size={11} />
-              Signed in with Google
-            </div>
-            <h2 className="mt-2 text-2xl font-extrabold">{user?.name || "Administrator"}</h2>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-              <Mail size={13} />
-              {user?.email || "No email"}
-            </p>
+      <section className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm sm:flex-row sm:items-center">
+        <div>
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600">
+            <ShieldCheck size={11} />
+            Signed in with Google
           </div>
-          <span className="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold uppercase">
-            {user?.role || "admin"}
-          </span>
-        </section>
+          <h2 className="mt-2 text-2xl font-extrabold">
+            {user?.name || "Administrator"}
+          </h2>
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+            <Mail size={13} />
+            {user?.email || "No email"}
+          </p>
+        </div>
+        <span className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold uppercase text-rose-700">
+          {user?.role || "admin"}
+        </span>
+      </section>
 
-        <section className="grid sm:grid-cols-3 gap-5">
-          {[
-            { icon: Users, label: "Users", value: "—" },
-            { icon: LayoutDashboard, label: "Projects", value: "—" },
-            { icon: FileText, label: "Reports", value: "—" },
-          ].map((stat) => (
-            <div key={stat.label} className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-              <stat.icon size={18} className="text-indigo-600" />
-              <p className="mt-4 text-2xl font-extrabold text-slate-900">{stat.value}</p>
-              <p className="text-xs text-slate-500 font-medium">{stat.label}</p>
-            </div>
-          ))}
-        </section>
+      <section className="grid gap-5 sm:grid-cols-3">
+        {[
+          { icon: Users, label: "Users", value: "—" },
+          { icon: FolderKanban, label: "Projects", value: "—" },
+          { icon: FileText, label: "Reports", value: "—" },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+          >
+            <stat.icon size={18} className="text-indigo-600" />
+            <p className="mt-4 text-2xl font-extrabold text-slate-900">
+              {stat.value}
+            </p>
+            <p className="text-xs font-medium text-slate-500">{stat.label}</p>
+          </div>
+        ))}
+      </section>
 
-        <section className="grid md:grid-cols-2 gap-5">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
-            <h3 className="text-sm font-extrabold">User management</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Review developer and client accounts and control workspace access.
-            </p>
-          </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-2">
-            <h3 className="text-sm font-extrabold">Platform oversight</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Monitor projects, complaints, and system health from one place.
-            </p>
-          </div>
-        </section>
-      </main>
+      <section className="grid gap-5 md:grid-cols-2">
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-extrabold">User management</h3>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Review developer and client accounts and control workspace access.
+          </p>
+        </div>
+        <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-extrabold">Platform oversight</h3>
+          <p className="text-xs leading-relaxed text-slate-500">
+            Monitor projects, complaints, and system health from one place.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

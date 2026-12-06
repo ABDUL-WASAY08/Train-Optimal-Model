@@ -145,6 +145,144 @@ const getProfile = async (req, res) => {
     res.status(500).json({ success: false, message: "Error fetching user data" });
   }
 };
+const getCommitStats = async (req, res) => {
+  if (!req.user) {
+    return res
+      .status(401)
+      .json({ success: false, message: "Unauthorized, please login first" });
+  }
+  if (req.user.role !== "developer") {
+    return res
+      .status(403)
+      .json({ success: false, message: "Only developers can view commit stats" });
+  }
+
+  if (!req.user.accessToken || !req.user.username) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        commitsThisMonth: null,
+        lastCommitAt: null,
+        streakDays: null,
+        reason: "GitHub account is not connected",
+        fetchedAt: new Date().toISOString(),
+      },
+    });
+  }
+
+  try {
+    const now = new Date();
+    const year = now.getUTCFullYear();
+    const month = now.getUTCMonth();
+    const monthStart = new Date(Date.UTC(year, month, 1));
+    const monthEnd = new Date(Date.UTC(year, month + 1, 0));
+
+    const formatDate = (date) => date.toISOString().slice(0, 10);
+    const fromDate = formatDate(monthStart);
+    const toDate = formatDate(monthEnd);
+    const monthLabel = new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(monthStart);
+
+    const headers = {
+      Authorization: `token ${req.user.accessToken}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "NodeApp",
+    };
+
+    const searchCommits = (params) =>
+      axios.get("https://api.github.com/search/commits", { headers, params });
+
+    const streakSince = new Date(now);
+    streakSince.setUTCDate(streakSince.getUTCDate() - 120);
+    const streakSinceDate = formatDate(streakSince);
+
+    const [monthRes, lastRes, streakRes] = await Promise.all([
+      searchCommits({
+        q: `author:${req.user.username} author-date:${fromDate}..${toDate}`,
+        per_page: 1,
+      }),
+      searchCommits({
+        q: `author:${req.user.username}`,
+        sort: "author-date",
+        order: "desc",
+        per_page: 1,
+      }),
+      searchCommits({
+        q: `author:${req.user.username} author-date:>=${streakSinceDate}`,
+        sort: "author-date",
+        order: "desc",
+        per_page: 100,
+      }),
+    ]);
+
+    const lastCommitAt =
+      lastRes.data?.items?.[0]?.commit?.author?.date ||
+      lastRes.data?.items?.[0]?.commit?.committer?.date ||
+      null;
+
+    const commitDays = new Set();
+    const collectDays = (items) => {
+      (items || []).forEach((item) => {
+        const dateValue = item?.commit?.author?.date || item?.commit?.committer?.date;
+        if (dateValue) commitDays.add(String(dateValue).slice(0, 10));
+      });
+    };
+    collectDays(streakRes.data?.items);
+
+    let streakDays = 0;
+    const cursor = new Date(Date.UTC(year, month, now.getUTCDate()));
+    const todayKey = formatDate(cursor);
+    if (!commitDays.has(todayKey)) {
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    for (let i = 0; i < 400; i += 1) {
+      const key = formatDate(cursor);
+      if (!commitDays.has(key)) break;
+      streakDays += 1;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        commitsThisMonth: Number(monthRes.data?.total_count) || 0,
+        monthLabel,
+        from: fromDate,
+        to: toDate,
+        lastCommitAt,
+        streakDays,
+        incomplete:
+          Boolean(monthRes.data?.incomplete_results) ||
+          Boolean(lastRes.data?.incomplete_results) ||
+          Boolean(streakRes.data?.incomplete_results),
+        fetchedAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) {
+    const status = error.response?.status;
+    if (status === 401 || status === 403) {
+      return res.status(200).json({
+        success: true,
+        data: {
+          commitsThisMonth: null,
+          lastCommitAt: null,
+          streakDays: null,
+          reason: "GitHub token is invalid or missing permissions",
+          fetchedAt: new Date().toISOString(),
+        },
+      });
+    }
+    res.status(502).json({
+      success: false,
+      message: "Failed to fetch commit stats from GitHub",
+      error: error.response?.data?.message || error.message,
+    });
+  }
+};
+
 const logout = (req, res) => {
   req.logout((err) => {
     if (err) {
@@ -245,6 +383,7 @@ module.exports = {
   processGithubProfile,
   githubCallback,
   getProfile,
+  getCommitStats,
   logout,
   deleteAccount
 };

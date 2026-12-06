@@ -17,7 +17,7 @@ import About from './Screen/Basic/About'
 import Architecture from './Screen/Basic/Architecture'
 import PreviewPortfolio from './Screen/Developers/previewPortfolio'
 import Clinet_Main from './Screen/Clients/Clinet_Main'
-import AdminDashboard from './Screen/Admin/adminDashboard'
+import AdminMain from './Screen/Admin/main'
 const PUBLIC_ROUTE_PREFIXES = [
   '/',
   '/authorization',
@@ -97,7 +97,7 @@ function AppRoutes() {
             element={<MainScreen key="developer-marketplace-project" />}
           />
           <Route path="/client-dashboard" element={<Clinet_Main />} />
-          <Route path="/admin-dashboard" element={<AdminDashboard />} />
+          <Route path="/admin-dashboard" element={<AdminMain />} />
         </Route>
 
 

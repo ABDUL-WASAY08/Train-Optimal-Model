@@ -231,6 +231,28 @@
 .skeleton {
   @apply relative overflow-hidden bg-slate-100 rounded;
 }
+@keyframes progressGrow {
+  from {
+    width: 0;
+  }
+}
+.animate-progress {
+  animation: progressGrow 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.animate-float {
+  animation: floatY 3s ease-in-out infinite;
+}
+
 @layer base {
   h1,
   h2,
@@ -241,5 +263,15 @@
   p,
   span {
     color: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-slide-down,
+  .animate-progress,
+  .animate-float {
+    animation: none !important;
   }
 }

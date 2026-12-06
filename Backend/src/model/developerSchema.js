@@ -85,6 +85,10 @@ const developerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    countPortfolio: {
+      type: Number,
+      default: 0,
+    },
   },
   { timestamps: true },
 );

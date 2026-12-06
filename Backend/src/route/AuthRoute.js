@@ -1,6 +1,6 @@
 const express = require("express");
 const passport = require("passport");
-const {githubCallback,getProfile,logout,deleteAccount,} = require("../controller/AuthController");
+const {githubCallback,getProfile,getCommitStats,logout,deleteAccount,} = require("../controller/AuthController");
 const { googleCallback } = require("../controller/GoogleAuthController");
 const ensureAuthenticated = require("../middleware/isAuthenticate");
 const router = express.Router();
@@ -41,6 +41,7 @@ router.get(
   googleCallback
 );
 router.get("/me",ensureAuthenticated, getProfile);
+router.get("/commit-stats",ensureAuthenticated, getCommitStats);
 router.post("/logout",ensureAuthenticated, logout);
 router.delete("/delete-account",ensureAuthenticated, deleteAccount);
 module.exports = router;
